@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Termômetro Afrodizia - Edição Extrema</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --lava-red: #ff3300;
+            --lava-orange: #ff9900;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: #0d0d0d;
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100svh; 
+            overflow: hidden;
+            justify-content: center;
+            position: relative;
+        }
+
+        #main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-evenly;
+            width: 100%;
+            height: 100svh;
+            padding: max(3vh, 15px) 15px;
+            transition: filter 1.5s ease, brightness 1.5s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .temp-display {
+            font-family: 'Courier New', monospace;
+            font-size: clamp(2.2rem, 8vw, 3rem);
+            font-weight: bold;
+            color: var(--lava-orange);
+            text-shadow: 0 0 20px var(--lava-red);
+            margin-bottom: 2vh;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .thermo-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 45vh;
+            min-height: 250px;
+            max-height: 400px;
+            gap: max(10px, 4vw);
+            position: relative;
+            filter: url(#heatDistortion); 
+            transition: filter 0.5s ease;
+            transform: translateZ(0); 
+        }
+
+        .scale {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: calc(100% - clamp(60px, 15vw, 70px)); 
+            color: #888;
+            font-weight: bold;
+            font-size: clamp(0.75rem, 3vw, 0.9rem);
+            text-align: right;
+            padding-bottom: 20px;
+            padding-top: 10px;
+        }
+
+        .thermometer-body {
+            position: relative;
+            width: clamp(60px, 18vw, 80px);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .glass-tube {
+            position: absolute;
+            top: 0;
+            width: 40%;
+            max-width: 30px;
+            height: calc(100% - clamp(50px, 15vw, 60px));
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--glass-border);
+            border-bottom: none;
+            border-radius: 20px 20px 0 0;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.1), inset 5px 0 10px rgba(0,0,0,0.3);
+            z-index: 2;
+            display: flex;
+            align-items: flex-end;
+            padding: 3px;
+            overflow: hidden; 
+        }
+
+        .lava-fill {
+            width: 100%;
+            height: 15%;
+            background: linear-gradient(180deg, #ffeb3b 0%, #ff5722 40%, #d84315 100%);
+            border-radius: 20px;
+            transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 25px rgba(255, 87, 34, 0.8), inset 0 0 5px rgba(255, 255, 255, 0.5);
+            position: relative;
+        }
+
+        .bulb {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: radial-gradient(circle at 30% 30%, #ff5722, #d84315 60%, #4a0000);
+            border-radius: 50%;
+            border: 2px solid var(--glass-border);
+            box-shadow: 0 0 30px rgba(216, 67, 21, 0.8), inset -5px -5px 15px rgba(0,0,0,0.6);
+            z-index: 3; 
+            pointer-events: auto; 
+            cursor: pointer;
+        }
+
+        .thermo-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.25);
+            font-family: 'Segoe UI', sans-serif;
+            font-weight: 900;
+            font-size: clamp(0.55rem, 2vw, 0.75rem);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.7), -1px -1px 0px rgba(255,255,255,0.3);
+            z-index: 5;
+            text-align: center;
+            width: 90%;
+            user-select: none; 
+        }
+
+        @keyframes jitter {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(-2px, 2px); }
+            50% { transform: translate(2px, -2px); }
+            75% { transform: translate(-2px, -2px); }
+            100% { transform: translate(2px, 2px); }
+        }
+
+        .incalculable {
+            animation: jitter 0.05s infinite !important;
+            filter: hue-rotate(20deg) brightness(1.5) saturate(2) !important;
+        }
+
+        /* --- ANIMAÇÕES DE EFEITOS --- */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 50%;
+            background: orange;
+            z-index: 999;
+            animation: fly 0.8s ease-out forwards;
+            box-shadow: 0 0 10px #ff3300;
+        }
+
+        .glass-shard {
+            position: fixed;
+            pointer-events: none;
+            width: 0;
+            height: 0;
+            border-left: var(--size-x) solid transparent;
+            border-right: var(--size-x) solid transparent;
+            border-bottom: var(--size-y) solid rgba(255, 255, 255, 0.7);
+            z-index: 998;
+            animation: fly-glass 1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.3));
+        }
+
+        @keyframes fly { to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; } }
+        @keyframes fly-glass { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+
+        .smoke-particle {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(200, 200, 200, 0.4);
+            border-radius: 50%;
+            filter: blur(8px);
+            pointer-events: none;
+            z-index: 4;
+            animation: smoke-rise 1.2s ease-in forwards;
+        }
+        
+        @keyframes smoke-rise {
+            0% { transform: translate(-50%, 0) scale(1); opacity: 0.8; }
+            100% { transform: translate(calc(-50% + var(--sx)), -20vh) scale(4); opacity: 0; }
+        }
+
+        /* --- BOTÕES --- */
+        .actions { 
+            width: 90%; 
+            max-width: 350px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            z-index: 10;
+            margin-top: 2vh;
+        }
+        
+        .btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: max(16px, 2vh);
+            border-radius: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: clamp(0.9rem, 4vw, 1.1rem);
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active { transform: scale(0.96); }
+
+        .btn-main { 
+            background: linear-gradient(45deg, #d84315, #ff5722);
+            border: none; 
+            box-shadow: 0 5px 15px rgba(255, 87, 34, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 5px;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .blurred-background {
+            filter: blur(15px) brightness(0.2) !important;
+            pointer-events: none; 
+        }
+
+        .lava-drip-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100svh;
+            pointer-events: none;
+            z-index: 5;
+            display: none; 
+            overflow: hidden;
+        }
+
+        .drip {
+            position: absolute;
+            top: -100px;
+            background: linear-gradient(90deg, #2a0000 0%, #b31200 25%, #ffcc00 50%, #b31200 75%, #2a0000 100%);
+            border-radius: 0 0 50px 50px;
+            box-shadow: 0 15px 20px rgba(255, 51, 0, 0.6), inset 0 -5px 15px rgba(0,0,0,0.5);
+            animation: drip-down var(--duration) ease-in forwards;
+            animation-delay: var(--delay);
+        }
+
+        @keyframes drip-down {
+            0% { top: -100px; height: 0; }
+            100% { top: 0; height: 110svh; } 
+        }
+
+        /* --- TELA FINAL E STICKER FORMATO STORY --- */
+        .result-screen { 
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            text-align: center; 
+            justify-content: center;
+            height: 100svh;
+            width: 100%;
+            padding: 20px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            background: transparent;
+        }
+
+        /* Design do Sticker para ficar perfeito no Stories */
+        .sticker-card {
+            background: radial-gradient(circle at center, #1a0000 0%, #000000 100%);
+            padding: 30px 20px;
+            border: 3px solid var(--lava-red);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 20px 50px rgba(255, 51, 0, 0.5), inset 0 0 30px rgba(255, 51, 0, 0.2);
+            width: 90%;
+            max-width: 320px;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .sticker-card .badge {
+            background: var(--lava-red);
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .sticker-card h1 { 
+            font-size: 3rem; 
+            margin: 0; 
+            text-shadow: 3px 3px 0px #ff3300; 
+            line-height: 1;
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+        }
+        
+        .sticker-card p { 
+            color: var(--lava-orange); 
+            letter-spacing: 5px; 
+            font-weight: 900; 
+            margin: 0; 
+            font-size: 1.2rem;
+            text-transform: uppercase;
+        }
+
+        .sticker-card .phrase {
+            color: #ccc;
+            font-size: 0.9rem;
+            font-style: italic;
+            letter-spacing: normal;
+            margin-top: 10px;
+            font-weight: normal;
+        }
+
+        .icon-share {
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <svg style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" version="1.1">
+        <defs>
+            <filter id="heatDistortion">
+                <feTurbulence type="fractalNoise" baseFrequency="0.01 0.05" numOctaves="3" result="noise" seed="1" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" id="distortionMap" />
+            </filter>
+        </defs>
+    </svg>
+
+    <audio id="som-borbulho" src="burbulho.mp3" preload="auto" loop></audio>
+    <audio id="som-quebra" src="vidro-quebrando.mp3" preload="auto"></audio>
+    <audio id="som-explosao" src="explosao.mp3" preload="auto"></audio>
+    <audio id="som-easter-egg" src="sirene-dub.mp3" preload="auto"></audio>
+
+    <div id="main-content">
+        <div class="temp-display" id="temp-num">25°C</div>
+
+        <div class="thermo-wrapper" id="thermo-area">
+            <div class="scale" id="therm-scale">
+                <span>100°C</span>
+                <span>80°C</span>
+                <span>60°C</span>
+                <span>40°C</span>
+                <span>20°C</span>
+                <span>0°C</span>
+            </div>
+            
+            <div class="thermometer-body">
+                <div class="glass-tube" id="glass-tube">
+                    <div class="lava-fill" id="lava-fill"></div>
+                </div>
+                
+                <div class="bulb" id="thermo-bulb" onclick="handleLogoClick()">
+                    <div class="thermo-logo">AFRODIZIA</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn" onclick="queueHeat(25, 'https://youtu.be/uJABsHdeEJg?si=9CPLy3gc6nhQHdfP')">
+                ▶️ Assistir no YouTube
+            </button>
+            <button class="btn" onclick="queueHeat(25, 'https://www.instagram.com/afrodizia/')">
+                📸 Seguir no Instagram
+            </button>
+            <button class="btn btn-main" id="btn-hold" onmousedown="startHolding()" onmouseup="stopHolding()" onmouseleave="stopHolding()" ontouchstart="startHolding()" ontouchend="stopHolding()">
+                🔥 PRESSÃO MÁXIMA (SEGURE)
+            </button>
+        </div>
+    </div>
+
+    <div class="lava-drip-container" id="lava-drip-container"></div>
+
+    <div class="result-screen" id="result-screen">
+        
+        <div class="sticker-card" id="sticker-final">
+            <div class="badge">🔥 Pressão Máxima</div>
+            <h1>RACISTAS<br>NÃO!</h1>
+            <p>AFRODIZIA</p>
+            <div class="phrase">"Eu cheguei à temperatura máxima e explodi o sistema com a Afrodizia!"</div>
+        </div>
+
+        <button class="btn btn-main" style="width: 90%; max-width: 350px; z-index: 10;" onclick="shareToInstagram()">
+            <span class="icon-share">📲</span> Compartilhar
+        </button>
+        <button class="btn" style="width: 90%; max-width: 350px; margin-top: 15px; z-index: 10;" onclick="location.reload()">🔄 Tentar de Novo</button>
+    </div>
+
+    <script>
+        // --- TRAVAS DE SEGURANÇA ADICIONADAS ---
+        let currentTemp = 25;
+        let pendingHeat = 0; 
+        let holdInterval; 
+        let lastVibration = 0; 
+        let logoClickCount = 0; 
+        let distortionScale = 0; 
+        let distortionInterval; 
+        let isExploding = false; // NOVA TRAVA: Evita conflito de temperatura
+
+        const lava = document.getElementById('lava-fill');
+        const tempNum = document.getElementById('temp-num');
+        const thermoArea = document.getElementById('thermo-area');
+        const distortionMap = document.getElementById('distortionMap');
+        
+        const somBorbulho = document.getElementById('som-borbulho');
+        const somQuebra = document.getElementById('som-quebra');
+        const somExplosao = document.getElementById('som-explosao');
+        const somEasterEgg = document.getElementById('som-easter-egg');
+
+        function queueHeat(amount, url) {
+            if (isExploding) return;
+            pendingHeat += amount;
+            window.open(url, '_blank');
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (isExploding) return; // Se explodiu, ignora
+            if (document.visibilityState === 'visible' && pendingHeat > 0) {
+                setTimeout(() => {
+                    addHeat(pendingHeat);
+                    pendingHeat = 0;
+                }, 400);
+            }
+        });
+
+        function addHeat(amount) {
+            if (isExploding) return;
+            if (currentTemp < 90) {
+                currentTemp += amount;
+                updateDisplay();
+            } else if (currentTemp >= 90) {
+                startFinalSequence();
+            }
+        }
+
+        function updateDisplay() {
+            let height = Math.min(currentTemp, 95);
+            lava.style.height = height + '%';
+            tempNum.innerText = currentTemp + '°C';
+            
+            if (currentTemp > 70 && !isExploding) {
+                tempNum.style.color = '#ff3300';
+                lava.style.filter = `brightness(${1 + currentTemp/100})`;
+                lava.style.boxShadow = '0 0 40px rgba(255, 0, 0, 0.9), inset 0 0 5px rgba(255, 255, 255, 0.5)';
+                
+                activateHeatDistortion();
+                somBorbulho.play().catch(e => {});
+            } else if (currentTemp <= 70) {
+                deactivateHeatDistortion();
+                somBorbulho.pause();
+                somBorbulho.currentTime = 0;
+            }
+        }
+
+        function startHolding() {
+            if (isExploding) return; 
+            clearInterval(holdInterval); // Limpa intervalo fantasma se houver
+            
+            holdInterval = setInterval(() => {
+                if (currentTemp < 100) {
+                    currentTemp += 2; 
+                    updateDisplay();
+                    vibrateWhileHolding();
+                } else {
+                    stopHolding();
+                    startFinalSequence();
+                }
+            }, 50); 
+            
+            document.getElementById('btn-hold').innerText = '🤯 AGUENTA FIRME!';
+        }
+
+        function stopHolding() {
+            clearInterval(holdInterval);
+            if (isExploding) return;
+
+            document.getElementById('btn-hold').innerText = '🔥 PRESSÃO MÁXIMA (SEGURE)';
+            
+            if (currentTemp < 100 && currentTemp > 25) {
+                holdInterval = setInterval(() => {
+                    if (currentTemp > 25) {
+                        currentTemp -= 1;
+                        updateDisplay();
+                    } else {
+                        clearInterval(holdInterval);
+                    }
+                }, 100);
+            }
+        }
+
+        function vibrateWhileHolding() {
+            if (!navigator.vibrate) return;
+            let now = Date.now();
+            if (now - lastVibration > 100) { 
+                navigator.vibrate(30); 
+                lastVibration = now;
+            }
+        }
+
+        function handleLogoClick() {
+            if (isExploding) return;
+            
+            logoClickCount++;
+            if (navigator.vibrate) navigator.vibrate(50); 
+
+            if (logoClickCount === 5) { 
+                logoClickCount = 0; 
+                activateEasterEgg();
+            }
+        }
+
+        function activateEasterEgg() {
+            if (!somEasterEgg.paused || isExploding) return; 
+
+            somEasterEgg.play().catch(e => {});
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 300]);
+
+            addHeat(50);
+
+            const oldBg = document.body.style.backgroundColor;
+            document.body.style.transition = 'none';
+            document.body.style.backgroundColor = '#d8e30a'; 
+            setTimeout(() => document.body.style.backgroundColor = '#ff0000', 100); 
+            setTimeout(() => document.body.style.backgroundColor = '#00ff00', 200); 
+            setTimeout(() => {
+                document.body.style.transition = 'background-color 0.5s ease';
+                document.body.style.backgroundColor = oldBg;
+            }, 300);
+        }
+
+        function activateHeatDistortion() {
+            if (distortionInterval) return; 
+            
+            distortionInterval = setInterval(() => {
+                distortionScale += 0.5; 
+                if (distortionScale > 10) distortionScale = 10; 
+                distortionMap.setAttribute('scale', distortionScale);
+            }, 50);
+        }
+
+        function deactivateHeatDistortion() {
+            clearInterval(distortionInterval);
+            distortionInterval = null;
+            
+            distortionInterval = setInterval(() => {
+                distortionScale -= 0.5; 
+                if (distortionScale <= 0) {
+                    distortionScale = 0;
+                    clearInterval(distortionInterval);
+                    distortionInterval = null;
+                }
+                distortionMap.setAttribute('scale', distortionScale);
+            }, 50);
+        }
+
+        let smokeInterval;
+        function createSmoke() {
+            const tube = document.getElementById('glass-tube');
+            smokeInterval = setInterval(() => {
+                const smoke = document.createElement('div');
+                smoke.className = 'smoke-particle';
+                smoke.style.left = '50%';
+                smoke.style.top = '0px';
+                smoke.style.setProperty('--sx', (Math.random() * 60 - 30) + 'px');
+                tube.appendChild(smoke);
+                setTimeout(() => smoke.remove(), 1200);
+            }, 80);
+        }
+
+        function startFinalSequence() {
+            if(isExploding) return;
+            isExploding = true; // TRAVA DE SEGURANÇA ATIVADA
+            clearInterval(holdInterval);
+
+            currentTemp = 100;
+            updateDisplay();
+
+            document.querySelectorAll('.btn').forEach(b => b.style.pointerEvents = 'none');
+            clearInterval(distortionInterval);
+            distortionMap.setAttribute('scale', 0);
+            
+            createSmoke(); 
+            somBorbulho.playbackRate = 1.5; 
+
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+
+            let counter = 100;
+            const interval = setInterval(() => {
+                counter += Math.floor(Math.random() * 50) + 10;
+                tempNum.innerText = counter + '°C';
+                
+                if (counter > 500) {
+                    tempNum.innerText = "INCALCULÁVEL";
+                    tempNum.style.fontSize = "clamp(1.5rem, 6vw, 2rem)";
+                }
+                
+                if (counter > 1000) {
+                    clearInterval(interval);
+                    explode();
+                }
+            }, 50);
+
+            lava.style.height = '120%'; 
+            lava.style.transition = '2s cubic-bezier(0.6, 0, 0.4, 1)';
+            thermoArea.classList.add('incalculable');
+            document.body.style.animation = 'jitter 0.1s infinite';
+        }
+
+        function explode() {
+            clearInterval(smokeInterval);
+            
+            somBorbulho.pause();
+            somQuebra.play().catch(e => {});
+            somExplosao.play().catch(e => {});
+            if (navigator.vibrate) navigator.vibrate([400, 100, 400, 100, 800]);
+
+            const rect = lava.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top;
+
+            for (let i = 0; i < 50; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                const size = Math.random() * 20 + 5;
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * (window.innerWidth * 0.8) + 100; 
+                p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                p.style.background = `radial-gradient(circle, #ffcc00, #ff3300)`;
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 800);
+            }
+
+            for (let i = 0; i < 25; i++) {
+                const glass = document.createElement('div');
+                glass.className = 'glass-shard';
+                glass.style.left = x + 'px';
+                glass.style.top = (y + 50) + 'px';
+                
+                glass.style.setProperty('--size-x', (Math.random() * 8 + 4) + 'px');
+                glass.style.setProperty('--size-y', (Math.random() * 15 + 10) + 'px');
+                
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * (window.innerWidth * 0.9) + 50;
+                const rotation = Math.random() * 720 + 360; 
+                
+                glass.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                glass.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                glass.style.setProperty('--rot', rotation + 'deg');
+
+                document.body.appendChild(glass);
+                setTimeout(() => glass.remove(), 1000);
+            }
+
+            const dripContainer = document.getElementById('lava-drip-container');
+            dripContainer.style.display = 'block';
+
+            for(let i = 0; i < 20; i++) {
+                const drip = document.createElement('div');
+                drip.className = 'drip';
+                drip.style.left = `${(i * 5) + (Math.random() * 5)}%`;
+                drip.style.width = `${Math.random() * 45 + 10}px`;
+                drip.style.setProperty('--duration', `${Math.random() * 4 + 3}s`);
+                drip.style.setProperty('--delay', `${Math.random() * 1.5}s`);
+                dripContainer.appendChild(drip);
+            }
+
+            setTimeout(() => {
+                document.getElementById('main-content').classList.add('blurred-background');
+                document.body.style.animation = 'none';
+                
+                const resultScreen = document.getElementById('result-screen');
+                resultScreen.style.display = 'flex';
+                resultScreen.style.position = 'absolute'; 
+                resultScreen.style.top = '0';
+                resultScreen.style.left = '0';
+                resultScreen.style.zIndex = '10';
+                resultScreen.style.background = 'transparent';
+                resultScreen.style.pointerEvents = 'auto';
+            }, 400);
+        }
+
+        // --- FUNÇÃO DE COMPARTILHAMENTO NATIVO (WEB SHARE API) ---
+        async function shareToInstagram() {
+            const stickerElement = document.getElementById('sticker-final');
+            const btn = event.currentTarget;
+            btn.innerHTML = '⏳ Preparando...';
+            
+            try {
+                // Tira o "print" da div HTML
+                const canvas = await html2canvas(stickerElement, { 
+                    backgroundColor: '#111',
+                    scale: 3 
+                });
+                
+                // Converte em arquivo de imagem
+                canvas.toBlob(async (blob) => {
+                    const file = new File([blob], 'pressao-maxima-afrodizia.png', { type: 'image/png' });
+                    const shareData = {
+                        files: [file],
+                        title: 'Pressão Máxima - Afrodizia',
+                        text: 'Fogo na Babilônia! 🔥 Racistas Não! #Afrodizia'
+                    };
+
+                    // Verifica se o celular suporta compartilhamento de arquivos nativo
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share(shareData);
+                        btn.innerHTML = '<span class="icon-share">✅</span> Compartilhado!';
+                    } else {
+                        // Plano B: Se o navegador não suportar (ex: PC desktop), apenas baixa a imagem
+                        const link = document.createElement('a');
+                        link.download = 'pressao-maxima-afrodizia.png';
+                        link.href = canvas.toDataURL();
+                        link.click();
+                        btn.innerHTML = '<span class="icon-share">⬇</span> Imagem Baixada';
+                    }
+                    
+                    // Volta o botão ao normal depois de 3 segundos
+                    setTimeout(() => { btn.innerHTML = '<span class="icon-share">📲</span> Compartilhar'; }, 3000);
+                });
+            } catch (error) {
+                console.error('Erro ao compartilhar:', error);
+                btn.innerHTML = '❌ Erro. Tente Novamente';
+                setTimeout(() => { btn.innerHTML = '<span class="icon-share">📲</span> Compartilhar'; }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
